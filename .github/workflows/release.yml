@@ -1,0 +1,39 @@
+name: Release
+
+# On a PR: fail if plugin files changed since the last release tag without a
+# version bump in plugin.json. On main: the same check, then tag and release
+# the new version. The check lives in ombulabs/claude-skills, shared by every
+# skill repo. See https://github.com/ombulabs/claude-skills/blob/main/RELEASING.md
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: write
+
+# One run per ref at a time, so a push to main checks against the tag the
+# previous push's release created, not the one before it.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # tags and history, to diff against the last release
+      - name: rails-upgrade
+        uses: ombulabs/claude-skills/.github/actions/plugin-release@main
+        with:
+          manifest: .claude-plugin/plugin.json
+          watch: rails-upgrade/,.claude-plugin/
+      - name: upgrade-cleanup
+        uses: ombulabs/claude-skills/.github/actions/plugin-release@main
+        with:
+          manifest: upgrade-cleanup/.claude-plugin/plugin.json
+          watch: upgrade-cleanup/
+          tag-prefix: upgrade-cleanup-v
