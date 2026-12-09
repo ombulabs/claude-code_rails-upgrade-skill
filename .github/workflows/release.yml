@@ -1,0 +1,67 @@
+name: Release
+
+# On a PR: fail if plugin files changed since the last release tag without a
+# version bump in plugin.json. On main: the same check, then tag and release
+# the new version. See https://github.com/ombulabs/claude-skills/blob/main/RELEASING.md
+#
+# The action is used from claude-skills @main on purpose: it is shared policy
+# for every skill repo, so a fix there applies everywhere at once.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # tags and history, to diff against the last release
+      - name: rails-upgrade
+        uses: ombulabs/claude-skills/.github/actions/plugin-release@main
+        with:
+          manifest: .claude-plugin/plugin.json
+          watch: rails-upgrade/,.claude-plugin/
+      - name: upgrade-cleanup
+        if: ${{ !cancelled() }}
+        uses: ombulabs/claude-skills/.github/actions/plugin-release@main
+        with:
+          manifest: upgrade-cleanup/.claude-plugin/plugin.json
+          watch: upgrade-cleanup/
+          tag-prefix: upgrade-cleanup-v
+
+  release:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the GitHub release
+    # One release run at a time, so a push checks against the tag the previous
+    # push created. GitHub keeps only the newest pending run, so when several
+    # merges queue up, the skipped ones' versions are not tagged; the next
+    # release's notes still cover their changes.
+    concurrency:
+      group: release-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # tags and history, to diff against the last release
+      - name: rails-upgrade
+        uses: ombulabs/claude-skills/.github/actions/plugin-release@main
+        with:
+          manifest: .claude-plugin/plugin.json
+          watch: rails-upgrade/,.claude-plugin/
+      - name: upgrade-cleanup
+        if: ${{ !cancelled() }}
+        uses: ombulabs/claude-skills/.github/actions/plugin-release@main
+        with:
+          manifest: upgrade-cleanup/.claude-plugin/plugin.json
+          watch: upgrade-cleanup/
+          tag-prefix: upgrade-cleanup-v
+
