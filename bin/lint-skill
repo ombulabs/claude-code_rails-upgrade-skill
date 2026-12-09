@@ -34,9 +34,6 @@ def warn_about(file, detail)
   $warnings << "#{file.sub("#{ROOT}/", "")}: #{detail}"
 end
 
-# CHANGELOG.md lives at the repo root, outside every skill dir, so it is never
-# scanned here. If a per-skill CHANGELOG is ever added back, exclude it: its
-# historical entries cite paths that no longer exist.
 def markdown_files_for(skill_dir)
   Dir.glob(File.join(skill_dir, "**", "*.md")).sort
 end
@@ -235,7 +232,6 @@ VERSION_GUIDES = File.join(SKILLS.fetch("rails-upgrade"), "version-guides")
 
 SKILLS.each_value do |skill_dir|
   markdown_files_for(skill_dir).each do |f|
-    next if File.basename(f) == "CHANGELOG.md" # historical record — it describes numbering that used to exist
 
     each_prose_line(f) do |line, ln|
       if f.start_with?(VERSION_GUIDES) && line.match?(NUMBERED_HEADING)
